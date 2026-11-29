@@ -229,8 +229,9 @@ most of it, and `node.Main` read 3.9% while being among the better tested classe
 particular way, kept for nobody, was one more build path to keep working.
 
 **Three workflows.** `ci` is the gate: the tests on ubuntu, macos and
-Windows for every push and pull request, and on main and nightly two more jobs that are too heavy
-for a pull request -- the §14 budget, which needs a native build, and the `load`-tagged tests, which
+Windows for every push and pull request, and weekly, on manual dispatch, and on a pull request
+that carries the `ci:full` label, two more jobs that are too heavy for every pull request
+-- the §14 budget, which needs a native build, and the `load`-tagged tests, which
 hold a thousand sockets open. Both of those were written before anything ran them: `-Dgroups=load`
 appeared in no workflow, so `LoadTest` ran only when somebody typed it, and the budget job left
 `SLOW=` out, so the one axis §14 records as over its budget was also the one axis nothing on main
@@ -239,9 +240,8 @@ which is silently. The first run of the saturation phase then found why leaving 
 comfortable: at a thousand stalled readers it does not measure a peak, it reaches the open
 per-visitor defect (§14). It runs at 400, where it measures the node. Windows was a
 nightly job for a while, because the stall below failed about 2% of runs and a gate that is red
-2% of the time teaches people to ignore it; it is per-push now that the stall is fixed and measured
-at 0 in 3,000, and it costs 1.5 min against the other two at 1.2. The nightly run gates nothing any
-more and stays for drift in the runner images and in what `graalvm-community` + `25.3` resolves to. `release`
+at 0 in 3,000, and it costs 1.5 min against the other two at 1.2. The weekly scheduled run gates
+nothing and stays for drift in the runner images and in what `graalvm-community` + `25.3` resolves to. `release`
 builds the four native targets on a tag, and `images` the two container images. The images build with
 `-DskipTests`, deliberately: they are packaging, not verification. They build the binary with the
 release's toolchain and copy it onto a distroless base, rather than building it inside the image as
@@ -2126,8 +2126,8 @@ says, and the macOS column moved as much as the Linux one. `gh release view <tag
 the whole of that check.
 
 The rest of the table is the gate's output, and it has not been re-recorded since v0.1.2. The
-`budget` job prints it on every push to `main`, nightly, and on a pull request that asks with the
-`ci:full` label, so what `main` reads is always to hand — at 899fbc7
+`budget` job prints it weekly, on manual dispatch, and on a pull request that asks with the
+`ci:full` label, so what `main` reads is usually to hand — at 899fbc7
 ([run 35256792463](https://github.com/gosuda/jailscale/actions/runs/35256792463)):
 
 | `linux-amd64` | the table, v0.1.2 | `main` 899fbc7 |
@@ -2526,8 +2526,9 @@ comparable to a plain `-O2` build on size alone.
 
 `./measure.sh --check` fails when a number exceeds its budget. The budget values live at the top of
 the script and must match this table; they change only by a PR that states a reason. The `budget` job
-of the `ci` workflow runs it with `LOAD=1000` on linux-amd64 for every push to main and once a
-night; the macOS column is what `./measure.sh` reports on the machine this is developed on.
+of the `ci-full` workflow runs it with `LOAD=1000` on linux-amd64 weekly, on manual dispatch, and
+on a pull request that carries the `ci:full` label; the macOS column is what `./measure.sh` reports
+on the machine this is developed on.
 
 **The macOS column used to be a different toolchain's, and that is how two numbers here were
 wrong.** It used to come from whatever GraalVM the development machine happened to have --

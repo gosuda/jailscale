@@ -3,8 +3,8 @@
 # and on a pull request that asks for them with the `ci:full` label.
 #
 # They are in their own file, and not in ci.yml behind a label, because of what a label event does
-# to a required check. `main`'s ruleset requires `test (depot-ubuntu-24.04)`, `test (depot-macos-latest)`,
-# `test (depot-windows-2025-4)` and `analyze`. Adding `labeled` to ci.yml's triggers makes GitHub start a
+# `main`'s ruleset requires `test (ubuntu-24.04)`, `test (macos-15)`,
+# `test (windows-2025)` and `analyze`. Adding `labeled` to ci.yml's triggers makes GitHub start a
 # whole ci.yml run for every label -- the type and area ones every pull request carries -- in which
 # those four jobs skip, and a skipped check run for a required context leaves the pull request
 # BLOCKED for good. That was measured on #193, whose every real job was green and which could not
@@ -53,8 +53,8 @@ on:
 # costs runner minutes; a cancelled one costs the evidence somebody asked for.
 # `inputs.only` is in the group because `idle-split` is dispatched by hand at a moment somebody
 # chose, and without it a measurement asked for while main's push run is going would sit pending
-# behind a native build and a thousand-visitor load test -- and be cancelled outright if the nightly
-# then fired on the same unchanged head, since GitHub keeps one pending run per group.
+# behind a native build and a thousand-visitor load test -- and be cancelled outright if the weekly
+# schedule then fired on the same unchanged head, since GitHub keeps one pending run per group.
 concurrency:
   group: ci-full-${{ github.event.pull_request.head.sha || github.sha }}-${{ inputs.only || 'all' }}
   cancel-in-progress: false
