@@ -53,8 +53,8 @@ on:
 # costs runner minutes; a cancelled one costs the evidence somebody asked for.
 # `inputs.only` is in the group because `idle-split` is dispatched by hand at a moment somebody
 # chose, and without it a measurement asked for while main's push run is going would sit pending
-# behind a native build and a thousand-visitor load test -- and be cancelled outright if the nightly
-# then fired on the same unchanged head, since GitHub keeps one pending run per group.
+# behind a native build and a thousand-visitor load test -- and be cancelled outright if the weekly
+# schedule then fired on the same unchanged head, since GitHub keeps one pending run per group.
 concurrency:
   group: ci-full-${{ github.event.pull_request.head.sha || github.sha }}-${{ inputs.only || 'all' }}
   cancel-in-progress: false
