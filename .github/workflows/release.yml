@@ -57,6 +57,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: ./mvnw -B -ntp versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+      # The darwin floor is macOS 15: the oldest runtime the release supports (README "A binary",
+      # ARCHITECTURE.md §1.1). native-image links with the platform clang, which takes its default
+      # minimum OS from MACOSX_DEPLOYMENT_TARGET; without this the binary's LC_BUILD_VERSION minos
+      # floats with whatever SDK the runner image carries (macOS 26 on depot-macos-latest), and the
+      # check below is what would catch it.
+      - name: Pin the macOS floor to 15.0 (darwin-arm64)
+        if: matrix.target == 'darwin-arm64'
+        shell: bash
+        run: echo "MACOSX_DEPLOYMENT_TARGET=15.0" >> "$GITHUB_ENV"
       - name: Build (tests + native)
         run: ./mvnw -B -ntp -Pnative package
         shell: bash
@@ -117,6 +126,44 @@ jobs:
           want=$(echo $names | wc -w)
           got=$(wc -l < "SHA256SUMS-${{ matrix.target }}.txt")
           [ "$got" -eq "$want" ] || { echo "hashed $got of $want files"; exit 1; }
+      # What the release promises about macOS is checked here, not on a macos-15 runner: the step
+      # above pins the floor, and this refuses a darwin binary whose LC_BUILD_VERSION minos is newer
+      # than 15.0. vtool is tried first and otool second; both ship with Xcode on the runner. The
+      # step reads what the linker wrote into the binaries that ship, so a toolchain or runner-image
+      # drift that raises the floor fails the release instead of shipping it.
+      - name: Refuse a darwin binary newer than the macOS 15 floor
+        if: matrix.target == 'darwin-arm64'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -eu
+          fail=0
+          for bin in dist/jailscale-darwin-arm64 dist/jailhub-darwin-arm64; do
+            if [ ! -f "$bin" ]; then
+              echo "$bin is missing"
+              fail=1
+              continue
+            fi
+            if command -v vtool >/dev/null 2>&1; then
+              out=$(vtool -show-build "$bin")
+            else
+              out=$(otool -l "$bin")
+            fi
+            ver=$(printf '%s\n' "$out" | sed -n -E 's/^[[:space:]]*(minos|version) ([0-9][0-9]*)\.([0-9][0-9]*).*/\2 \3/p' | head -n 1)
+            if [ -z "$ver" ]; then
+              echo "$bin carries no minimum-OS load command"
+              fail=1
+              continue
+            fi
+            major=${ver%% *}
+            minor=${ver##* }
+            echo "$bin minos $major.$minor"
+            if [ "$major" -gt 15 ] || { [ "$major" -eq 15 ] && [ "$minor" -gt 0 ]; }; then
+              echo "$bin needs macOS $major.$minor, newer than the supported floor of 15.0"
+              fail=1
+            fi
+          done
+          exit "$fail"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
