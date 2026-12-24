@@ -14,7 +14,7 @@ set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 
 # Has a --self-test, and it runs here.
-TESTED='flake-rate.sh'
+TESTED='flake-rate.sh mvnw-checksum.sh'
 
 # Has none, and why. "Reaches the network or a key" is not an excuse forever -- it is a statement
 # that nobody has yet worked out what the test would assert, which is issue-shaped rather than

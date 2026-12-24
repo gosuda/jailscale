@@ -225,16 +225,39 @@ fi
 # If specified, validate the SHA-256 sum of the Maven distribution zip file
 if [ -n "${distributionSha256Sum-}" ]; then
   distributionSha256Result=false
+  distributionSha256Sum=$(printf '%s' "$distributionSha256Sum" | tr 'A-F' 'a-f')
+  checksumNeedsBinaryMode=false
+  case "$(uname)" in
+  CYGWIN* | MINGW* | MSYS*) checksumNeedsBinaryMode=true ;;
+  esac
   if [ "$MVN_CMD" = mvnd.sh ]; then
     echo "Checksum validation is not supported for maven-mvnd." >&2
     echo "Please disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
     exit 1
   elif command -v sha256sum >/dev/null; then
-    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | sha256sum -c - >/dev/null 2>&1; then
+    if [ "$checksumNeedsBinaryMode" = true ]; then
+      actualDistributionSha256Sum=$(sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) || actualDistributionSha256Sum=
+    else
+      actualDistributionSha256Sum=$(sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
+        || actualDistributionSha256Sum=$(sha256sum "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
+        || actualDistributionSha256Sum=
+    fi
+    actualDistributionSha256Sum=${actualDistributionSha256Sum%% *}
+    actualDistributionSha256Sum=${actualDistributionSha256Sum#\\}
+    if [ "$actualDistributionSha256Sum" = "$distributionSha256Sum" ]; then
       distributionSha256Result=true
     fi
   elif command -v shasum >/dev/null; then
-    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | shasum -a 256 -c >/dev/null 2>&1; then
+    if [ "$checksumNeedsBinaryMode" = true ]; then
+      actualDistributionSha256Sum=$(shasum -a 256 -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) || actualDistributionSha256Sum=
+    else
+      actualDistributionSha256Sum=$(shasum -a 256 -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
+        || actualDistributionSha256Sum=$(shasum -a 256 "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
+        || actualDistributionSha256Sum=
+    fi
+    actualDistributionSha256Sum=${actualDistributionSha256Sum%% *}
+    actualDistributionSha256Sum=${actualDistributionSha256Sum#\\}
+    if [ "$actualDistributionSha256Sum" = "$distributionSha256Sum" ]; then
       distributionSha256Result=true
     fi
   else
