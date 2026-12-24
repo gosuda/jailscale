@@ -46,6 +46,33 @@ jobs:
         with:
           java-version: '25'
           distribution: 'liberica'
+      - name: Probe Maven checksum environment
+        if: matrix.os == 'windows-2025'
+        shell: bash
+        run: |
+          set +e
+          url=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip
+          expected=5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce
+          tmp=$(mktemp -d)
+          echo "tmp=$tmp expected=$expected"
+          for tool in wget curl sha256sum shasum cygpath; do
+            printf '%s=' "$tool"
+            command -v "$tool" || true
+            "$tool" --version 2>&1 | head -1 || true
+          done
+          wget --quiet "$url" -O "$tmp/wget.zip"
+          echo "wget-rc=$?"
+          curl --silent -f -L -o "$tmp/curl.zip" "$url"
+          echo "curl-rc=$?"
+          ls -l "$tmp" || true
+          for f in "$tmp/wget.zip" "$tmp/curl.zip"; do
+            echo "-- $f"
+            echo direct-binary; sha256sum -b "$f"; echo "rc=$?"
+            echo direct-default; sha256sum "$f"; echo "rc=$?"
+            echo stdin-binary; sha256sum -b <"$f"; echo "rc=$?"
+            echo first-bytes; od -An -tx1 -N16 "$f" 2>&1 || true
+          done
+          exit 0
       - run: ./mvnw -B -ntp package
         shell: bash
 
