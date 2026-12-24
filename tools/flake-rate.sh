@@ -10,7 +10,9 @@
 # N counts PUSHES, not runs. Every workflow that ran on those pushes is in one report, because the
 # jobs worth measuring are spread across more than one: `load` and `budget` moved to ci-full.yml in
 # #193, and a report of ci.yml alone silently left out the two that the revert rule most depends on
-# (#194). WORKFLOW= narrows it back to one file when that is what you want.
+# (#194). Since #288 ci-full.yml has no push trigger, a push window now reports ci.yml only:
+# `load` and `budget` run weekly, on manual dispatch, and on labeled pull requests, outside every
+# push window. WORKFLOW= narrows it back to one file when that is what you want.
 #
 # A job's reds are sorted into three outcomes, and the difference between them is the whole point:
 #

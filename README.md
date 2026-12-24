@@ -208,7 +208,8 @@ cost).
 ## Resource usage
 
 Measured with the native binaries by `./measure.sh`, which CI runs as a budget
-on every push to main, with the toolchain and options the release workflow uses.
+weekly, on manual dispatch, and on a pull request that carries the `ci:full`
+label, with the toolchain and options the release workflow uses.
 The figures are v0.1.2's and the releases since have moved: v0.1.10 shipped
 `jailscale` 0.75 MiB larger on linux-amd64 and 0.80 larger on arm64 macOS, every
 one still inside its budget, and v0.2.0 takes code away rather than adding it.
