@@ -266,6 +266,12 @@ if [ -n "${distributionSha256Sum-}" ]; then
     exit 1
   fi
   if [ $distributionSha256Result = false ]; then
+    echo "checksum-debug expected=<$distributionSha256Sum> actual=<$actualDistributionSha256Sum> file=<$TMP_DOWNLOAD_DIR/$distributionUrlName>" >&2
+    ls -l "$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
+    sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
+    sha256sum -b <"$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
+    printf '%s' "$distributionSha256Sum" | od -An -tx1 >&2 2>&1 || :
+    printf '%s' "$actualDistributionSha256Sum" | od -An -tx1 >&2 2>&1 || :
     echo "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised." >&2
     echo "If you updated your Maven version, you need to update the specified distributionSha256Sum property." >&2
     exit 1
