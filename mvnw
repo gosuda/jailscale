@@ -113,6 +113,7 @@ while IFS="=" read -r key value; do
   case "${key-}" in
   distributionUrl) distributionUrl=$(trim "${value-}") ;;
   distributionSha256Sum) distributionSha256Sum=$(trim "${value-}") ;;
+  distributionTarGzSha256Sum) distributionTarGzSha256Sum=$(trim "${value-}") ;;
   esac
 done <"$scriptDir/.mvn/wrapper/maven-wrapper.properties"
 [ -n "${distributionUrl-}" ] || die "cannot read distributionUrl property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
@@ -179,6 +180,10 @@ verbose "Downloading to: $TMP_DOWNLOAD_DIR/$distributionUrlName"
 if ! command -v unzip >/dev/null; then
   distributionUrl="${distributionUrl%.zip}.tar.gz"
   distributionUrlName="${distributionUrl##*/}"
+  if [ -n "${distributionSha256Sum-}" ]; then
+    distributionSha256Sum=$(trim "${distributionTarGzSha256Sum-}")
+    [ -n "$distributionSha256Sum" ] || die "cannot read distributionTarGzSha256Sum property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
+  fi
 fi
 
 # verbose opt
@@ -225,39 +230,16 @@ fi
 # If specified, validate the SHA-256 sum of the Maven distribution zip file
 if [ -n "${distributionSha256Sum-}" ]; then
   distributionSha256Result=false
-  distributionSha256Sum=$(printf '%s' "$distributionSha256Sum" | tr 'A-F' 'a-f')
-  checksumNeedsBinaryMode=false
-  case "$(uname)" in
-  CYGWIN* | MINGW* | MSYS*) checksumNeedsBinaryMode=true ;;
-  esac
   if [ "$MVN_CMD" = mvnd.sh ]; then
     echo "Checksum validation is not supported for maven-mvnd." >&2
     echo "Please disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
     exit 1
   elif command -v sha256sum >/dev/null; then
-    if [ "$checksumNeedsBinaryMode" = true ]; then
-      actualDistributionSha256Sum=$(sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) || actualDistributionSha256Sum=
-    else
-      actualDistributionSha256Sum=$(sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
-        || actualDistributionSha256Sum=$(sha256sum "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
-        || actualDistributionSha256Sum=
-    fi
-    actualDistributionSha256Sum=${actualDistributionSha256Sum%% *}
-    actualDistributionSha256Sum=${actualDistributionSha256Sum#\\}
-    if [ "$actualDistributionSha256Sum" = "$distributionSha256Sum" ]; then
+    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | sha256sum -c - >/dev/null 2>&1; then
       distributionSha256Result=true
     fi
   elif command -v shasum >/dev/null; then
-    if [ "$checksumNeedsBinaryMode" = true ]; then
-      actualDistributionSha256Sum=$(shasum -a 256 -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) || actualDistributionSha256Sum=
-    else
-      actualDistributionSha256Sum=$(shasum -a 256 -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
-        || actualDistributionSha256Sum=$(shasum -a 256 "$TMP_DOWNLOAD_DIR/$distributionUrlName" 2>/dev/null) \
-        || actualDistributionSha256Sum=
-    fi
-    actualDistributionSha256Sum=${actualDistributionSha256Sum%% *}
-    actualDistributionSha256Sum=${actualDistributionSha256Sum#\\}
-    if [ "$actualDistributionSha256Sum" = "$distributionSha256Sum" ]; then
+    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | shasum -a 256 -c >/dev/null 2>&1; then
       distributionSha256Result=true
     fi
   else
@@ -266,12 +248,6 @@ if [ -n "${distributionSha256Sum-}" ]; then
     exit 1
   fi
   if [ $distributionSha256Result = false ]; then
-    echo "checksum-debug expected=<$distributionSha256Sum> actual=<$actualDistributionSha256Sum> file=<$TMP_DOWNLOAD_DIR/$distributionUrlName>" >&2
-    ls -l "$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
-    sha256sum -b "$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
-    sha256sum -b <"$TMP_DOWNLOAD_DIR/$distributionUrlName" >&2 2>&1 || :
-    printf '%s' "$distributionSha256Sum" | od -An -tx1 >&2 2>&1 || :
-    printf '%s' "$actualDistributionSha256Sum" | od -An -tx1 >&2 2>&1 || :
     echo "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised." >&2
     echo "If you updated your Maven version, you need to update the specified distributionSha256Sum property." >&2
     exit 1
