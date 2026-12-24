@@ -82,6 +82,9 @@ v0.2.0 carries four targets for both programs: `linux-amd64`, `linux-arm64`,
 GraalVM CE 25.3 does not build one ([ARCHITECTURE.md
 §3.2](docs/ARCHITECTURE.md)); Intel Macs get [the JAR](#anything-else-with-a-jvm-25).
 
+`darwin-arm64` needs macOS 15 (Sequoia) or newer; the release workflow builds it against that
+floor and refuses a binary whose minimum OS version is newer.
+
 ```sh
 base=https://github.com/gosuda/jailscale/releases/download/v0.2.0
 target=darwin-arm64   # pick yours

@@ -59,7 +59,7 @@ supported rather than a complaint about it; §15 has the detail and the measurem
 | Visitor TLS | TLS 1.3 with X25519, terminated on the node, signed by the hub (§9.2) | that pair only, because the signature binding reconstructs what JSSE wrote (§11.1) |
 | Names | `<name>.<hub-domain>` (§8.2), up to `MAX_LINKS_PER_NODE` = 20 links on one node | exactly one node behind a name, and that node's 450 visitor slots are first come, first served across all of them (§15) |
 | IPv6 visitors | `--listen [::]:443`, routed and rate-limited per /64 like any other caller (§11.5) | the operator publishes the AAAA records; the hub does not answer AAAA itself (§15) |
-| Platforms | native `linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`; a JVM 25 JAR for everything else, Intel Macs included (§3.2) | Windows spends a platform thread per duplex socket (§3.2); nothing here installs a service, so keeping the daemon up is a unit of the operator's own (`deploy/`) |
+| Platforms | native `linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`; a JVM 25 JAR for everything else, Intel Macs included (§3.2) | `darwin-arm64` needs macOS 15 or newer (§3.2); Windows spends a platform thread per duplex socket (§3.2); nothing here installs a service, so keeping the daemon up is a unit of the operator's own (`deploy/`) |
 | Certificates | one wildcard through the hub's own DNS-01, renewed automatically on both sides (§7) | a node that stays offline cannot renew, and that is reported rather than prevented (§15) |
 | Upgrading | a check against GitHub's newest release and a verified download (§9.4) | which release is current is GitHub's unsigned word and only what is in it is signed (§15), the install command is printed for the operator, and replacing the hub's binary is a restart (§13) |
 | Joining | invite links, machine keys, no account anywhere (§10) | the hub is what decides name ownership, and a compromised one can impersonate every name under its domain (§11.2) |
@@ -208,7 +208,7 @@ binaries should not carry a jar whose provenance it cannot check, and the Maven 
 fetches is pinned with `distributionSha256Sum`. Keeping the supply-chain surface at zero is the point
 of this section. `-Pnative` produces the binaries for linux on amd64 and arm64, darwin-arm64 and
 windows-amd64, and each release also ships `jailscale.jar` and `jailhub.jar` for JVM 25 -- which is
-what an Intel Mac runs, since the toolchain §3.2 settles on does not build that target.
+what an Intel Mac runs, since the toolchain §3.2 settles on does not build that target. The `darwin-arm64` binaries support macOS 15 and newer: the release workflow builds them with `MACOSX_DEPLOYMENT_TARGET=15.0` and refuses one whose minimum OS version is newer.
 
 **Static analysis is a job, not a build step.** `-Xlint:all -Werror` runs in every build, because
 it is a compiler already on the machine. SpotBugs is a third party with a dependency tree of its
